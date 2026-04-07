@@ -1,0 +1,43 @@
+/* Hero section kept clean. No decorative gradient overlays. */
+
+.htmx-indicator {
+  display: none;
+}
+
+.htmx-request .htmx-indicator,
+.htmx-request.htmx-indicator {
+  display: flex;
+}
+
+.htmx-request .htmx-indicator.block-indicator,
+.htmx-request.htmx-indicator.block-indicator {
+  display: block;
+}
+
+.summary-clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.ui-error-card {
+  border: 1px solid #fca5a5;
+  background: #fef2f2;
+  border-radius: 0.9rem;
+  padding: 0.85rem 0.95rem;
+  color: #7f1d1d;
+}
+
+.ui-error-title {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 0.84rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.ui-error-copy {
+  margin-top: 0.32rem;
+  font-size: 0.92rem;
+  line-height: 1.35rem;
+}

@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+
+{% block title %}Deal Flow Dashboard{% endblock %}
+
+{% block content %}
+<main class="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+  <section class="rounded-3xl border border-mist bg-white px-6 py-8 shadow-sm sm:px-10">
+    <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+      <div>
+        <p class="font-display text-sm uppercase tracking-[0.16em] text-slate">Venture Studio</p>
+        <h1 class="font-display mt-2 text-3xl leading-tight text-ink sm:text-4xl">Deal Flow Control Center</h1>
+        <p class="mt-3 max-w-2xl text-lg text-slate">
+          Ingest opportunities, browse extracted deals, and run semantic search from one focused workflow.
+        </p>
+      </div>
+      <div class="rounded-2xl border border-mist bg-slate-50 px-4 py-3 text-sm text-slate">
+        <p class="font-display text-ink">Total indexed deals</p>
+        <p class="mt-1 text-2xl font-semibold text-ink" id="total-deals-count">{{ total }}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="mt-8 grid gap-6 xl:grid-cols-3">
+    <article class="rounded-3xl border border-mist bg-white p-6 shadow-sm xl:col-span-1">
+      <h2 class="font-display text-xl text-ink">Ingest Opportunity</h2>
+      <p class="mt-2 text-slate">Paste raw deal text, a source URL, or both.</p>
+
+      <form
+        class="mt-5 space-y-4"
+        hx-post="/ui/ingest"
+        hx-target="#ingest-feedback"
+        hx-swap="innerHTML"
+        hx-indicator="#ingest-loading"
+      >
+        <div>
+          <label class="font-display text-sm text-ink" for="source_url">Source URL</label>
+          <input
+            class="mt-2 w-full rounded-xl border border-mist bg-slate-50 px-3 py-2 text-sm text-ink placeholder:text-slate/70 focus:border-saffron focus:outline-none"
+            id="source_url"
+            name="source_url"
+            placeholder="https://example.com/startup-profile"
+            type="url"
+          />
+        </div>
+        <div>
+          <label class="font-display text-sm text-ink" for="raw_text">Raw Text</label>
+          <textarea
+            class="mt-2 min-h-[140px] w-full rounded-xl border border-mist bg-slate-50 px-3 py-2 text-sm text-ink placeholder:text-slate/70 focus:border-saffron focus:outline-none"
+            id="raw_text"
+            name="raw_text"
+            placeholder="Founders launched an AI underwriting platform for SME insurers..."
+          ></textarea>
+        </div>
+        <div
+          id="ingest-loading"
+          class="htmx-indicator flex items-center gap-2 rounded-xl border border-mist bg-slate-50 px-3 py-2 text-sm text-slate"
+          aria-live="polite"
+        >
+          <span
+            class="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-saffron border-t-transparent"
+            aria-hidden="true"
+          ></span>
+          <span>Extracting and saving…</span>
+        </div>
+        <button
+          class="w-full rounded-xl bg-ink px-4 py-2 font-display text-sm text-white transition hover:bg-slate htmx-request:opacity-70"
+          type="submit"
+        >
+          Ingest Deal
+        </button>
+      </form>
+
+      <div id="ingest-feedback" class="mt-4" aria-live="polite"></div>
+    </article>
+
+    <article class="rounded-3xl border border-mist bg-white p-6 shadow-sm xl:col-span-2">
+      <h2 class="font-display text-xl text-ink">Semantic Search</h2>
+      <p class="mt-2 text-slate">Search by thesis language, signal quality, or market pattern.</p>
+
+      <form
+        class="mt-5 grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_170px_170px_auto_auto]"
+        hx-get="/ui/search"
+        hx-target="#search-results"
+        hx-swap="innerHTML"
+        hx-indicator="#search-loading"
+      >
+        <input
+          class="w-full rounded-xl border border-mist bg-slate-50 px-4 py-2 text-sm text-ink placeholder:text-slate/70 focus:border-saffron focus:outline-none"
+          name="q"
+          placeholder="ex: b2b saas with strong ARR momentum"
+          required
+          type="search"
+        />
+        <select
+          class="w-full rounded-xl border border-mist bg-slate-50 px-3 py-2 text-sm text-ink focus:border-saffron focus:outline-none"
+          name="vertical"
+        >
+          <option value="" {% if not selected_vertical %}selected{% endif %}>All verticals</option>
+          <option value="real_estate" {% if selected_vertical == "real_estate" %}selected{% endif %}>Real Estate</option>
+          <option value="finance" {% if selected_vertical == "finance" %}selected{% endif %}>Finance</option>
+          <option value="hospitality" {% if selected_vertical == "hospitality" %}selected{% endif %}>Hospitality</option>
+          <option value="climate" {% if selected_vertical == "climate" %}selected{% endif %}>Climate</option>
+          <option value="saas" {% if selected_vertical == "saas" %}selected{% endif %}>SaaS</option>
+          <option value="marketplace" {% if selected_vertical == "marketplace" %}selected{% endif %}>Marketplace</option>
+          <option value="other" {% if selected_vertical == "other" %}selected{% endif %}>Other</option>
+        </select>
+        <select
+          class="w-full rounded-xl border border-mist bg-slate-50 px-3 py-2 text-sm text-ink focus:border-saffron focus:outline-none"
+          name="status"
+        >
+          <option value="" {% if not selected_status %}selected{% endif %}>All statuses</option>
+          <option value="new" {% if selected_status == "new" %}selected{% endif %}>New</option>
+          <option value="reviewing" {% if selected_status == "reviewing" %}selected{% endif %}>Reviewing</option>
+          <option value="passed" {% if selected_status == "passed" %}selected{% endif %}>Passed</option>
+        </select>
+        <div
+          id="search-loading"
+          class="htmx-indicator flex items-center justify-center self-center md:self-auto"
+          aria-hidden="true"
+        >
+          <span
+            class="inline-block h-5 w-5 animate-spin rounded-full border-2 border-ink border-t-transparent"
+          ></span>
+        </div>
+        <button
+          class="rounded-xl bg-saffron px-5 py-2 font-display text-sm text-ink transition hover:brightness-95 htmx-request:opacity-70"
+          type="submit"
+        >
+          Search
+        </button>
+      </form>
+
+      <div id="search-results" class="mt-5"></div>
+    </article>
+  </section>
+
+  <section class="mt-8 rounded-3xl border border-mist bg-white p-6 shadow-sm">
+    <div class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+      <div class="w-full lg:max-w-2xl">
+        <p class="font-display text-sm uppercase tracking-[0.08em] text-slate">Deal Filters</p>
+        <form
+          class="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto_auto]"
+          hx-get="/ui/deals"
+          hx-target="#deals-list"
+          hx-swap="innerHTML"
+          hx-indicator="#deals-loading"
+        >
+          <input id="deals-limit" name="limit" type="hidden" value="{{ limit }}" />
+          <div>
+            <label class="font-display text-xs text-ink" for="deals-vertical">Studio Vertical</label>
+            <select
+              class="mt-1 w-full rounded-xl border border-mist bg-slate-50 px-3 py-2 text-sm text-ink focus:border-saffron focus:outline-none"
+              id="deals-vertical"
+              name="vertical"
+            >
+              <option value="" {% if not selected_vertical %}selected{% endif %}>All verticals</option>
+              <option value="real_estate" {% if selected_vertical == "real_estate" %}selected{% endif %}>Real Estate</option>
+              <option value="finance" {% if selected_vertical == "finance" %}selected{% endif %}>Finance</option>
+              <option value="hospitality" {% if selected_vertical == "hospitality" %}selected{% endif %}>Hospitality</option>
+              <option value="climate" {% if selected_vertical == "climate" %}selected{% endif %}>Climate</option>
+              <option value="saas" {% if selected_vertical == "saas" %}selected{% endif %}>SaaS</option>
+              <option value="marketplace" {% if selected_vertical == "marketplace" %}selected{% endif %}>Marketplace</option>
+              <option value="other" {% if selected_vertical == "other" %}selected{% endif %}>Other</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-display text-xs text-ink" for="deals-status">Pipeline Status</label>
+            <select
+              class="mt-1 w-full rounded-xl border border-mist bg-slate-50 px-3 py-2 text-sm text-ink focus:border-saffron focus:outline-none"
+              id="deals-status"
+              name="status"
+            >
+              <option value="" {% if not selected_status %}selected{% endif %}>All statuses</option>
+              <option value="new" {% if selected_status == "new" %}selected{% endif %}>New</option>
+              <option value="reviewing" {% if selected_status == "reviewing" %}selected{% endif %}>Reviewing</option>
+              <option value="passed" {% if selected_status == "passed" %}selected{% endif %}>Passed</option>
+            </select>
+          </div>
+          <button
+            class="rounded-xl bg-ink px-4 py-2 font-display text-sm text-white transition hover:bg-slate htmx-request:opacity-70"
+            type="submit"
+          >
+            Apply
+          </button>
+          <button
+            class="rounded-xl border border-mist bg-slate-50 px-4 py-2 text-sm text-slate transition hover:bg-slate-100"
+            hx-get="/ui/deals?limit={{ limit }}"
+            hx-target="#deals-list"
+            hx-swap="innerHTML"
+            hx-indicator="#deals-loading"
+            type="button"
+          >
+            Clear
+          </button>
+        </form>
+      </div>
+      <div
+        id="deals-loading"
+        class="htmx-indicator block-indicator rounded-xl border border-mist bg-slate-50 px-3 py-2 text-sm text-slate"
+        aria-live="polite"
+      >
+        Refreshing deals...
+      </div>
+    </div>
+
+    <div class="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <h2 class="font-display text-xl text-ink">Recent Deals</h2>
+      {% if active_query %}
+      {% set refresh_query = active_query ~ "&limit=" ~ limit %}
+      {% else %}
+      {% set refresh_query = "limit=" ~ limit %}
+      {% endif %}
+      <button
+        class="self-start rounded-xl border border-mist bg-slate-50 px-4 py-2 text-sm text-slate transition hover:bg-slate-100"
+        hx-get="/ui/deals?{{ refresh_query }}"
+        hx-target="#deals-list"
+        hx-swap="innerHTML"
+        hx-indicator="#deals-loading"
+        type="button"
+      >
+        Refresh
+      </button>
+    </div>
+
+    <div id="deals-list" class="mt-5">{% include "partials/deals_list.html" %}</div>
+  </section>
+</main>
+{% endblock %}

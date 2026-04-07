@@ -1,0 +1,108 @@
+{% set start = offset + 1 if total > 0 else 0 %}
+{% set end = offset + deals|length %}
+{% set prev_offset = offset - limit if offset - limit >= 0 else 0 %}
+{% set next_offset = offset + limit %}
+
+{% if request and request.headers.get("HX-Request") == "true" %}
+<span id="total-deals-count" hx-swap-oob="true">{{ total }}</span>
+{% endif %}
+
+<div class="flex flex-col gap-4">
+  <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+    <p class="text-sm text-slate">
+      Showing {{ start }}-{{ end }} of {{ total }} deals
+    </p>
+    <div class="flex flex-wrap items-center gap-2">
+      {% if export_query %}
+      <a
+        class="rounded-xl border border-mist bg-white px-3 py-1.5 text-sm text-slate transition hover:bg-slate-50"
+        href="/deals/export.csv?{{ export_query }}"
+      >
+        Export CSV
+      </a>
+      {% else %}
+      <a
+        class="rounded-xl border border-mist bg-white px-3 py-1.5 text-sm text-slate transition hover:bg-slate-50"
+        href="/deals/export.csv"
+      >
+        Export CSV
+      </a>
+      {% endif %}
+      <button
+        class="rounded-xl border border-mist bg-slate-50 px-3 py-1.5 text-sm text-slate disabled:cursor-not-allowed disabled:opacity-40"
+        {% if offset <= 0 %}disabled{% endif %}
+        hx-get="/ui/deals?{{ deals_q_prev }}"
+        hx-target="#deals-list"
+        hx-swap="innerHTML"
+        hx-indicator="#deals-loading"
+        type="button"
+      >
+        Previous
+      </button>
+      <button
+        class="rounded-xl border border-mist bg-slate-50 px-3 py-1.5 text-sm text-slate disabled:cursor-not-allowed disabled:opacity-40"
+        {% if next_offset >= total %}disabled{% endif %}
+        hx-get="/ui/deals?{{ deals_q_next }}"
+        hx-target="#deals-list"
+        hx-swap="innerHTML"
+        hx-indicator="#deals-loading"
+        type="button"
+      >
+        Next
+      </button>
+    </div>
+  </div>
+
+  {% if deals %}
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    {% for deal in deals %}
+    {% set company_name = deal.company_name if deal.company_name and deal.company_name|lower != "unknown" else "Company name pending" %}
+    {% set raw_stage = (deal.stage or "")|trim %}
+    {% set stage_display = "Stage TBD" if not raw_stage or raw_stage|lower == "not specified" else raw_stage %}
+    {% set has_company_link = deal.company_url and deal.company_url|trim %}
+    {% set has_source_link = deal.source and deal.source|trim %}
+    <article class="rounded-2xl border border-mist bg-white p-4 shadow-sm">
+      <div class="flex items-start justify-between gap-3">
+        <h3 class="font-display text-lg leading-tight text-ink">{{ company_name }}</h3>
+        <span class="rounded-full bg-saffron/20 px-2 py-0.5 text-xs font-display text-ink">
+          {{ stage_display }}
+        </span>
+      </div>
+
+      <div class="mt-2">
+        <span class="rounded-full bg-mint/20 px-2 py-0.5 text-xs font-display text-ink">
+          {{ deal.sector or "unclassified" }}
+        </span>
+      </div>
+
+      <p class="summary-clamp mt-3 text-sm text-slate">
+        {{ deal.summary or "No summary extracted yet." }}
+      </p>
+
+      <div class="mt-4 flex items-center justify-between text-xs text-slate">
+        <p>{{ deal.created_at.strftime('%Y-%m-%d') if deal.created_at else "" }}</p>
+        <div class="flex items-center gap-3">
+          {% if has_company_link %}
+          <a class="font-display text-ink underline decoration-saffron decoration-2 underline-offset-2" href="{{ deal.company_url }}" rel="noreferrer" target="_blank">
+            Company
+          </a>
+          {% endif %}
+          {% if has_source_link %}
+          <a class="font-display text-ink underline decoration-saffron decoration-2 underline-offset-2" href="{{ deal.source }}" rel="noreferrer" target="_blank">
+            Source
+          </a>
+          {% endif %}
+          {% if not has_company_link and not has_source_link %}
+          <span>No links</span>
+          {% endif %}
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="rounded-2xl border border-dashed border-mist bg-slate-50 p-6 text-center text-slate">
+    No deals yet. Ingest your first opportunity above.
+  </div>
+  {% endif %}
+</div>

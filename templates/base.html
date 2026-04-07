@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}Venture Deal Flow{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              display: ["Space Grotesk", "sans-serif"],
+              body: ["Newsreader", "serif"],
+            },
+            colors: {
+              ink: "#0f172a",
+              slate: "#334155",
+              saffron: "#f59e0b",
+              mint: "#22c55e",
+              mist: "#e2e8f0",
+            },
+          },
+        },
+      };
+    </script>
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <script>
+      document.addEventListener("htmx:responseError", function (event) {
+        var detail = event.detail || {};
+        var xhr = detail.xhr;
+        var target = detail.target;
+        if (!xhr || !target) {
+          return;
+        }
+
+        var message = "Request failed. Please try again.";
+        var body = xhr.responseText || "";
+
+        try {
+          var parsed = JSON.parse(body);
+          if (parsed && typeof parsed.detail === "string" && parsed.detail.trim()) {
+            message = parsed.detail.trim();
+          }
+        } catch (error) {
+          if (body.trim().startsWith("<")) {
+            message = "Request failed. Please review the selected filters and try again.";
+          } else if (body.trim()) {
+            message = body.trim();
+          }
+        }
+
+        var safeMessage = message
+          .split("&")
+          .join("&amp;")
+          .split("<")
+          .join("&lt;")
+          .split(">")
+          .join("&gt;");
+
+        target.innerHTML =
+          '<div class="ui-error-card" role="alert"><p class="ui-error-title">Could not load this section</p><p class="ui-error-copy">' +
+          safeMessage +
+          "</p></div>";
+      });
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,700&family=Space+Grotesk:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/static/css/app.css" />
+  </head>
+  <body class="bg-slate-100 text-ink font-body min-h-screen">
+    {% block content %}{% endblock %}
+  </body>
+</html>

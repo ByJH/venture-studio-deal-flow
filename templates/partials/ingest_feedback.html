@@ -1,0 +1,33 @@
+{% set company_name = deal.company_name if deal.company_name and deal.company_name|lower != "unknown" else "Company name pending" %}
+
+{% if duplicate_warning %}
+<div class="mb-3 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950" role="status">
+  {% if duplicate_warning_code == "possible_duplicate" %}
+  <p class="font-display text-xs uppercase tracking-[0.08em] text-amber-900">Heads up</p>
+  {% endif %}
+  <p>{{ duplicate_warning }}</p>
+</div>
+{% endif %}
+
+<div class="rounded-2xl border border-mint/50 bg-mint/10 p-4">
+  <p class="font-display text-sm text-ink">
+    {% if company_name == "Company name pending" %}
+    Deal ingested successfully.
+    {% else %}
+    Ingested {{ company_name }} successfully.
+    {% endif %}
+  </p>
+  <div class="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate">
+    <span class="rounded-full bg-white px-2 py-0.5">{{ company_name }}</span>
+    <span class="rounded-full bg-white px-2 py-0.5">{{ deal.sector or "unclassified" }}</span>
+    <span class="rounded-full bg-white px-2 py-0.5">{{ deal.stage or "unknown stage" }}</span>
+  </div>
+</div>
+<div
+  class="htmx-indicator sr-only"
+  hx-get="/ui/deals"
+  hx-include="#deals-limit,#deals-vertical,#deals-status"
+  hx-target="#deals-list"
+  hx-swap="innerHTML"
+  hx-trigger="load"
+></div>
